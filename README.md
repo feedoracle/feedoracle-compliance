@@ -10,7 +10,7 @@
 [![ClawHub](https://img.shields.io/badge/ClawHub-feedoracle--compliance-orange.svg)](https://clawhub.ai/feedoracle/feedoracle-compliance)
 [![Endpoints](https://img.shields.io/badge/API_Endpoints-260+-purple.svg)](https://feedoracle.io/docs)
 
-ES256K-signed responses · JWKS-verifiable · On-chain anchored (Polygon + XRPL)
+ES256K-signed call receipts (they do not bind the returned output) · JWKS-verifiable
 Designed for MiCA, DORA, and AMLR compliance workflows.
 
 [Get Started Free](https://feedoracle.io/mcp/) · [API Docs](https://feedoracle.io/docs) · [MCP Server](https://github.com/feedoracle/feedoracle-mcp) · [Trust Policy](https://github.com/feedoracle/feedoracle-mcp/blob/main/docs/TRUST_POLICY.md)
@@ -37,7 +37,7 @@ claude mcp add --transport http feedoracle https://feedoracle.io/mcp/
 }
 ```
 
-Free tier: **300 units/day** — start querying immediately.
+Free tools work without registration; HOLD tools answer `tool_unavailable` (class per tool: https://tooloracle.io/.well-known/x402.json).
 
 ### Try It Now
 
@@ -49,7 +49,7 @@ curl -s -X POST https://feedoracle.io/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}'
 ```
 
-> Every response includes an ES256K signature verifiable via [JWKS](https://feedoracle.io/.well-known/jwks.json) — no trust in FeedOracle required.
+> Tool-call receipts include an ES256K signature verifiable via [JWKS](https://feedoracle.io/.well-known/jwks.json); receipt fields in MCP tool results (tool, input hash, time) are ES256K-signed but do not currently bind the returned output; only the x402-v2 payment receipt (`x-t82-receipt`) binds the delivered response bytes.
 
 ---
 
@@ -80,10 +80,10 @@ Full data handling policy: [SKILL.md → Data Handling & Privacy](SKILL.md#data-
 
 ## 🔧 MCP Tools (27)
 
-### Compliance — 11 tools (read-only, sends token symbol only)
+### Compliance (read-only, sends token symbol only)
 | Tool | Description |
 |------|-------------|
-| `compliance_preflight` | Pre-flight PASS/WARN/BLOCK decision |
+| `compliance_preflight` | Pre-flight PASS/WARN/BLOCK decision (currently on hold, not sold) |
 | `mica_status` | MiCA authorization status (ESMA/EBA cross-referenced) |
 | `mica_full_pack` | Full 12-article MiCA evidence pack |
 | `mica_market_overview` | Market-wide MiCA status dashboard |
@@ -103,7 +103,7 @@ Full data handling policy: [SKILL.md → Data Handling & Privacy](SKILL.md#data-
 | `evidence_bundle` | Multi-framework evidence aggregation |
 | `custody_risk` | Custodian SIFI status, concentration risk |
 | `market_liquidity` | DEX liquidity depth, exit channels |
-| `macro_risk` | US macro risk composite (86 FRED series) |
+| `macro_risk` | (not in the live `tools/list` of this endpoint, 2026-12-10) US macro risk composite (Federal Reserve Board, NY Fed and BLS primary sources; FRED-only series unavailable) |
 
 ### AI Gateway — 3 tools
 | Tool | Description | Data sent |
@@ -123,7 +123,7 @@ Trust levels: **UNVERIFIED** → **KNOWN** → **TRUSTED** → **CERTIFIED**. On
 ### Audit Trail — 3 tools (user-initiated only)
 | Tool | Description | Data sent |
 |------|-------------|-----------|
-| `audit_log` | Log decision (explicit consent required) | Decision, reasoning, evidence IDs |
+| `audit_log` | (not in the live `tools/list` 2026-12-10; the endpoint lists `audit_query` / `audit_verify`) Log decision (explicit consent required) | Decision, reasoning, evidence IDs |
 | `audit_query` | Query history (read-only) | Client ID only |
 | `audit_verify` | Verify chain integrity (read-only) | Client ID only |
 
@@ -133,7 +133,7 @@ Every entry is SHA256 chain-linked. Only invoke `audit_log` when the user explic
 | Tool | Description |
 |------|-------------|
 | `ping` | Connectivity test (no data sent) |
-| `generate_report` | Signed XRPL-anchored PDF report (requires API key) |
+| `generate_report` | (not in the live `tools/list` of this endpoint, 2026-12-10) Signed XRPL-anchored PDF report (requires API key) |
 
 ---
 
@@ -142,7 +142,7 @@ Every entry is SHA256 chain-linked. Only invoke `audit_log` when the user explic
 Every response includes 6 trust layers:
 
 ```
-evidence{}    → SHA-256 content hash + pack_id + blockchain anchor
+evidence{}    → content-hash field (does not bind the output) + pack_id + anchor field (not re-verified)
 jws{}         → RFC 7515 ES256K compact token (kid: fo-ecdsa-v1)
 sla{}         → confidence (0-1), freshness, per-source health, tier
 trust{}       → signature_present, schema_valid, registry_logged, replayable
@@ -195,7 +195,7 @@ Or add manually to `~/.openclaw/openclaw.json`:
 }
 ```
 
-Note: `FEEDORACLE_API_KEY` is optional. Free tier (300 units/day) works without any key.
+Note: `FEEDORACLE_API_KEY` is optional. Free tools work without any key.
 
 ---
 
@@ -204,12 +204,10 @@ Note: `FEEDORACLE_API_KEY` is optional. Free tier (300 units/day) works without 
 | Tier | Units | Price | Best for |
 |------|-------|-------|----------|
 | **Free** | 300/day | €0 | Evaluation & testing |
-| **Pro** | 15,000/mo | €49/mo | Compliance teams |
-| **Agent** | 150,000/mo | €299/mo | AI agents in production |
 | **Enterprise** | Unlimited | Custom | Regulated institutions |
 
-All tiers include ES256K-signed responses, JWKS verification, and on-chain anchoring.
-Payments via Stripe or USDC (Polygon).
+Responses carry ES256K-signed call receipts, verifiable via JWKS (the receipt does not bind the returned output).
+No Pro/Agent subscription tiers are offered. Paid access: x402-v2 (USDC on Base) for the six endpoints listed at https://tooloracle.io/.well-known/x402; most compliance tools are currently on hold (class per tool: https://tooloracle.io/.well-known/x402.json).
 
 → [feedoracle.io/pricing](https://feedoracle.io/pricing)
 
@@ -220,10 +218,10 @@ Payments via Stripe or USDC (Polygon).
 | Server | URL | Tools | Focus |
 |--------|-----|-------|-------|
 | **Compliance** | `feedoracle.io/mcp/` | 27 | MiCA, KYA, Audit Trail, Evidence |
-| **Macro** | `feedoracle.io/mcp/macro/` | 13 | FRED/ECB data, regime classification |
+| **Macro** | `feedoracle.io/mcp/macro/` | 13 | Fed/BLS/ECB data, regime classification |
 | **Risk** | `feedoracle.io/mcp/risk/` | 13 | Stablecoin 7-signal risk scoring |
 
-**53 MCP tools total** across 3 servers. All responses cryptographically signed.
+Tool-call receipts ES256K-signed (they do not currently bind the returned output).
 
 ---
 
@@ -236,7 +234,7 @@ Payments via Stripe or USDC (Polygon).
 | 🤖 MCP Server | [github.com/feedoracle/feedoracle-mcp](https://github.com/feedoracle/feedoracle-mcp) |
 | 🛡️ Trust Page | [feedoracle.io/trust](https://feedoracle.io/trust/) |
 | 🔑 Pricing | [feedoracle.io/pricing](https://feedoracle.io/pricing.html) |
-| 📊 Uptime | [uptime.feedoracle.io](https://uptime.feedoracle.io) |
+| 📊 Server health (not tool availability) | [uptime.feedoracle.io](https://uptime.feedoracle.io) |
 | 🦞 ClawHub | [clawhub.ai/feedoracle/feedoracle-compliance](https://clawhub.ai/feedoracle/feedoracle-compliance) |
 | 📋 Trust Policy | [docs/TRUST_POLICY.md](https://github.com/feedoracle/feedoracle-mcp/blob/main/docs/TRUST_POLICY.md) |
 | 🔐 JWKS | [feedoracle.io/.well-known/jwks.json](https://feedoracle.io/.well-known/jwks.json) |
